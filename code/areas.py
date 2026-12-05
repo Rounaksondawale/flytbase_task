@@ -1,16 +1,18 @@
 """Find a place the owner names by looking at the video, and add it as a new area.
 
 The vision model only proposes an outline. The owner confirms it before it is used.
+
+The online demo has no video and no OpenCV. There an output folder holds reference.jpg (the frame
+areas are drawn on) and online.json (the drift correction of every frame, from export_demo.py).
 """
 import json
 import re
 import sqlite3
 from pathlib import Path
 
-import cv2
 from langchain_core.messages import HumanMessage
 from langchain_core.output_parsers import JsonOutputParser
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 import events
 import vision
@@ -38,30 +40,32 @@ def source(out):
 
 
 def frame_of(out):
+    """The frame the areas are drawn on, as a picture, or None."""
+    saved = Path(out) / "reference.jpg"
+    if saved.exists():
+        return Image.open(saved).convert("RGB")
     video, number = source(out)
     if video is None:
         return None
+    import cv2
     cap = cv2.VideoCapture(str(video))
     cap.set(cv2.CAP_PROP_POS_FRAMES, number)
     ok, frame = cap.read()
     cap.release()
-    return frame if ok else None
-
-
-def picture(frame):
-    return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+    return Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)) if ok else None
 
 
 def grid(frame):
     """The frame with coordinate lines, which makes the model's positions far more accurate."""
     view = frame.copy()
-    height, width = view.shape[:2]
+    draw, font = ImageDraw.Draw(view), ImageFont.load_default(size=18)
+    width, height = view.size
     for v in range(100, 1000, 100):
         x, y = v * width // 1000, v * height // 1000
-        cv2.line(view, (x, 0), (x, height), (0, 255, 255), 1)
-        cv2.line(view, (0, y), (width, y), (0, 255, 255), 1)
-        cv2.putText(view, str(v), (x + 2, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
-        cv2.putText(view, str(v), (2, y - 3), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+        draw.line([(x, 0), (x, height)], fill="yellow")
+        draw.line([(0, y), (width, y)], fill="yellow")
+        for at in ((x + 2, 2), (2, y - 21)):
+            draw.text(at, str(v), fill="red", font=font, stroke_width=1, stroke_fill="white")
     return view
 
 
@@ -77,15 +81,16 @@ def pixels(points, width, height):
 
 
 def preview(frame, polygon, name):
-    import numpy as np
-    shape = np.array(polygon, np.int32)
+    shape = [tuple(p) for p in polygon]
     fill = frame.copy()
-    cv2.fillPoly(fill, [shape], (255, 0, 255))
-    view = cv2.addWeighted(fill, 0.3, frame, 0.7, 0)
-    cv2.polylines(view, [shape], True, (255, 0, 255), 3)
-    x, y = shape.min(axis=0).tolist()
-    cv2.putText(view, name, (x, max(y - 8, 20)), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 0, 255), 2)
-    return vision.jpeg_url(picture(view))
+    ImageDraw.Draw(fill).polygon(shape, fill="magenta")
+    view = Image.blend(frame, fill, 0.3)
+    draw = ImageDraw.Draw(view)
+    draw.line(shape + shape[:1], fill="magenta", width=3)
+    x, y = min(p[0] for p in shape), min(p[1] for p in shape)
+    draw.text((x, max(y - 26, 2)), name, fill="magenta", font=ImageFont.load_default(size=22),
+              stroke_width=2, stroke_fill="white")
+    return vision.jpeg_url(view)
 
 
 def locate(llm, out, name):
@@ -95,8 +100,8 @@ def locate(llm, out, name):
         return None
     reply = (llm | JsonOutputParser()).invoke([HumanMessage(content=[
         {"type": "text", "text": ASK.format(name=name)},
-        {"type": "image_url", "image_url": {"url": vision.jpeg_url(picture(grid(frame)))}}])])
-    height, width = frame.shape[:2]
+        {"type": "image_url", "image_url": {"url": vision.jpeg_url(grid(frame))}}])])
+    width, height = frame.size
     polygon = pixels(reply.get("polygon"), width, height) if reply.get("found") else None
     if polygon is None:
         return None
@@ -107,16 +112,60 @@ def clean_name(name):
     return "_".join(re.findall(r"[a-z0-9]+", str(name).lower()))[:40]
 
 
+def inside(x, y, polygon):
+    hit = False
+    for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            hit = not hit
+    return hit
+
+
+def size(polygon):
+    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1]))) / 2
+
+
+def saved_zones(rows, shapes, matrices):
+    """Zone of each (id, frame, foot x, foot y) row using the saved drift corrections.
+    The same rule as enrich.assign_zones: the smallest area holding the object's feet."""
+    result = []
+    for number, frame, x, y in rows:
+        m = matrices.get(str(frame))
+        if m is None:
+            result.append(("unaligned", number))
+            continue
+        w = m[6] * x + m[7] * y + m[8]
+        at = ((m[0] * x + m[1] * y + m[2]) / w, (m[3] * x + m[4] * y + m[5]) / w)
+        hits = [(size(p), zone) for zone, p in shapes if inside(*at, p)]
+        result.append((min(hits)[1] if hits else "unzoned", number))
+    return result
+
+
+def video_zones(out, con, shapes):
+    """The same from the video itself. Returns the (zone, id) pairs and the frame rate."""
+    import cv2                   # heavy: only needed here
+    import numpy as np
+    import pandas as pd
+
+    import enrich
+
+    video, reference = source(out)
+    detections = pd.read_sql("SELECT * FROM detections ORDER BY frame, id", con)
+    detections["foot_x"] = (detections.x1 + detections.x2) / 2
+    enrich.VIDEO, enrich.REF_FRAME = video, reference
+    found = enrich.assign_zones(detections, [(n, np.array(p, np.float32)) for n, p in shapes])
+    cap = cv2.VideoCapture(str(video))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    cap.release()
+    return [(zone, int(i)) for zone, i in zip(found, detections.id)], fps
+
+
 def add(out, name, points):
     """Save a confirmed area, work out which objects were in it, and rewrite the log.
     Object names stay the same; detection is not repeated."""
-    import enrich               # heavy: only needed here
-
     out = Path(out)
-    video, reference = source(out)
     frame = frame_of(out)
     name = clean_name(name)
-    polygon = pixels(points, frame.shape[1], frame.shape[0]) if frame is not None else None
+    polygon = pixels(points, *frame.size) if frame is not None else None
     if not name or polygon is None:
         raise ValueError("That outline cannot be used.")
     zone_file = out / "zones.json"
@@ -124,27 +173,24 @@ def add(out, name, points):
     scene["zones"] = [z for z in scene["zones"] if z["name"] != name]
     scene["zones"].append({"name": name, "type": "other", "polygon": polygon,
                            "sensitivity": "low", "source": "agent, confirmed by owner"})
+    shapes = [(z["name"], z["polygon"]) for z in scene["zones"]]
 
     db = out / "tracking.db"
     con = sqlite3.connect(db)
-    import numpy as np
-    import pandas as pd
-    detections = pd.read_sql("SELECT * FROM detections ORDER BY frame, id", con)
-    detections["foot_x"] = (detections.x1 + detections.x2) / 2
-    enrich.VIDEO, enrich.REF_FRAME = video, reference
-    shapes = [(z["name"], np.array(z["polygon"], np.float32)) for z in scene["zones"]]
-    found = enrich.assign_zones(detections, shapes)
-    con.executemany("UPDATE detections SET zone = ? WHERE id = ?",
-                    [(zone, int(i)) for zone, i in zip(found, detections.id)])
+    online = out / "online.json"
+    if online.exists():
+        saved = json.loads(online.read_text(encoding="utf-8"))
+        rows = con.execute("SELECT id, frame, (x1 + x2) / 2.0, y2 FROM detections").fetchall()
+        found, fps = saved_zones(rows, shapes, saved["matrices"]), saved["fps"]
+    else:
+        found, fps = video_zones(out, con, shapes)
+    con.executemany("UPDATE detections SET zone = ? WHERE id = ?", found)
     con.commit()
     start, altitude, place = con.execute(
         "SELECT clock, altitude_m, location FROM telemetry WHERE source = 'video' ORDER BY rowid LIMIT 1").fetchone()
     con.close()
     zone_file.write_text(json.dumps(scene, indent=2), encoding="utf-8")
 
-    cap = cv2.VideoCapture(str(video))
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30
-    cap.release()
     saved = events.ZONES, events.VIDEO_START, events.VIDEO_LOCATION, events.VIDEO_ALTITUDE_M
     events.ZONES, events.VIDEO_START, events.VIDEO_LOCATION, events.VIDEO_ALTITUDE_M = zone_file, start, place, altitude
     try:

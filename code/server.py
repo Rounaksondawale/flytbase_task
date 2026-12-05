@@ -184,7 +184,7 @@ def rules():
                 if area and not any(ev.area_matches(area, a) for a in state["areas"]):
                     names = ", ".join(a.replace("_", " ") for a in state["areas"])
                     hint = f"Areas: {names}." if names else (
-                        "This video has no named areas yet. Add them with: python code\rezone.py "
+                        "This video has no named areas yet. Add them with: python code/rezone.py "
                         f"{request.args.get('video')}, or leave the place out of your rule.")
                     return jsonify(error=f"No area called '{area}'. {hint}"), 400
                 if (obj not in ["any", *state["objects"]]

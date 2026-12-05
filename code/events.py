@@ -277,11 +277,15 @@ def build(db=DB, fps=23.97):
         boxed = con.execute("SELECT frame, entity_id, object, zone, x1, y1, x2, y2 FROM detections "
                             "ORDER BY frame").fetchall()
         rows = [r[:4] for r in boxed]
-        try:
-            import colour               # needs OpenCV; without it vehicles have no colour
-            colours = colour.vehicle_colours(Path(db).parent / "frames", boxed, motion.VEHICLES)
-        except ImportError:
-            colours = {}
+        online = Path(db).parent / "online.json"
+        if online.exists():             # the online demo has no frames: colours were saved
+            colours = json.loads(online.read_text(encoding="utf-8"))["colours"]
+        else:
+            try:
+                import colour           # needs OpenCV; without it vehicles have no colour
+                colours = colour.vehicle_colours(Path(db).parent / "frames", boxed, motion.VEHICLES)
+            except ImportError:
+                colours = {}
         events += video_events(rows, fps, sensitive, colours)
         events += motion_events(boxed, fps, colours)
         telemetry += [("video", clock(seconds(VIDEO_START) + n), VIDEO_LOCATION, VIDEO_ALTITUDE_M, None)
