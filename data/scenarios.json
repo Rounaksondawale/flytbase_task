@@ -1,0 +1,16 @@
+[
+ {"name": "day_visits", "altitude_m": 25, "frames": [
+   {"time": "12:00:00", "location": "garage", "text": "blue Ford F150 truck parked at garage"},
+   {"time": "12:20:00", "location": "main gate", "text": "white van at main gate"},
+   {"time": "17:30:00", "location": "main gate", "text": "blue Ford F150 truck entering main gate"}
+ ]},
+ {"name": "night_loitering", "altitude_m": 20, "frames": [
+   {"time": "00:01:00", "location": "main gate", "text": "person standing at main gate"},
+   {"time": "00:01:20", "location": "main gate", "text": "person standing at main gate"},
+   {"time": "00:01:45", "location": "main gate", "text": "person still waiting at main gate"}
+ ]},
+ {"name": "emergency", "altitude_m": 30, "frames": [
+   {"time": "14:05:00", "location": "warehouse", "text": "smoke rising from warehouse roof"},
+   {"time": "14:06:00", "location": "parking", "text": "person lying on the ground in parking"}
+ ]}
+]

@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone Security Analyst</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Silkscreen:wght@400;700&display=swap">
+<style>
+:root{--bg:#e1ddcb;--dot:#c9c4ae;--panel:#eeebdc;--ink:#3b1d0e;--text:#33404d;--mute:#6b6a5c;--green:#0f6b35;--lime:#9ebd13;--mustard:#e6b800;--orange:#c96a04;--red:#b3261e;
+  --pixel:'Silkscreen',ui-monospace,monospace;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/9px 9px;color:var(--text);font:14px/1.55 var(--mono)}
+main{max-width:1100px;margin:auto;padding:24px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+h1{margin:0;font:700 clamp(24px,5vw,44px)/1.15 var(--pixel);text-transform:uppercase;color:var(--orange);text-shadow:3px 3px 0 #8a4300}
+.note{color:var(--mute);font-size:13px;margin:10px 0 22px}
+label{font-size:12px;text-transform:uppercase;display:inline-block;margin-right:10px}
+select,input,textarea,button{background:var(--panel);color:var(--ink);border:2px solid var(--ink);border-radius:0;padding:8px 12px;font:inherit}
+button{cursor:pointer;font:700 13px var(--pixel);text-transform:uppercase;background:var(--mustard);box-shadow:4px 4px 0 var(--ink)}
+button:hover:not(:disabled){transform:translate(1px,1px);box-shadow:3px 3px 0 var(--ink)}
+button:active:not(:disabled){transform:translate(4px,4px);box-shadow:none}
+button:disabled{opacity:.55;cursor:wait}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:#d6d9c4;border:3px solid var(--green);box-shadow:5px 5px 0 var(--ink);padding:14px 16px}
+.card b{display:block;font:700 36px var(--pixel);color:var(--orange)}
+.card span{font-size:12px;text-transform:uppercase}
+nav{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 20px}
+nav button{background:var(--panel)}
+nav button.on{background:var(--lime);border-color:#123b14}
+section{display:none}section.on{display:block}
+.alert{background:var(--panel);border:2px solid var(--ink);border-left:12px solid var(--mustard);box-shadow:4px 4px 0 var(--ink);padding:12px 14px;margin-bottom:14px}
+.alert.critical{border-left-color:var(--red)}.alert.info{border-left-color:var(--green)}
+.tag{font:700 11px var(--pixel);text-transform:uppercase;margin-right:12px}
+.scroll{overflow:auto;max-height:480px;background:var(--panel);border:3px solid var(--green);box-shadow:5px 5px 0 var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--dot);white-space:nowrap}
+th{position:sticky;top:0;background:#d6d9c4;font:700 11px var(--pixel);text-transform:uppercase;color:var(--ink)}
+tr.warning td:first-child{box-shadow:inset 5px 0 var(--mustard)}tr.critical td:first-child{box-shadow:inset 5px 0 var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:16px;align-items:center}
+.grow{flex:1;min-width:220px}
+textarea{width:100%;min-height:120px}
+#answer{white-space:pre-wrap;background:var(--panel);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:14px;min-height:54px}
+@media(max-width:560px){.cards{grid-template-columns:1fr}}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-bottom:16px}
+.tile{display:flex;flex-direction:column;padding:0;text-align:left;background:var(--panel)}
+.tile img,.tile .blank{width:100%;aspect-ratio:16/9;object-fit:cover;display:grid;place-items:center;background:#d6d9c4;font:700 34px var(--pixel)}
+.tile span{padding:10px 12px}
+.tile.upload{border-style:dashed}
+.tile.on,.chip.on{background:var(--lime);border-color:#123b14}
+.chip{background:var(--panel)}
+h2{font:700 15px var(--pixel);text-transform:uppercase;color:var(--ink);margin:28px 0 12px}
+#rule{margin-bottom:6px}#areas{margin:0 0 8px}#rule-error{color:var(--red);margin:0}#rule-error:empty{display:none}
+#alerts{max-height:420px;overflow:auto;padding-right:6px}
+.rule{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:6px 0;border-top:1px solid var(--dot)}
+#how{margin-bottom:24px}#how[aria-expanded=true]{background:var(--lime)}
+.finding{display:block;margin-top:10px;padding-top:8px;border-top:1px dashed var(--ink)}
+.finding .said{white-space:pre-wrap;margin-top:4px}.finding summary{cursor:pointer;font-size:12px;margin-top:6px}
+#again-row{margin:14px 0 0}#again-row .note{margin:0}
+.screen{position:relative;align-self:start}.screen #player{display:block}
+#popup{position:absolute;left:10px;right:10px;top:10px;background:var(--mustard);border:3px solid var(--ink);padding:8px 12px;font-weight:700;color:var(--ink)}
+#popup.critical{background:var(--red);color:#fff}#popup[hidden]{display:none}
+#telemetry{margin:14px 0 0}
+#proposal img{display:block;max-width:100%;border:3px solid var(--green);margin:8px 0 12px}
+#brief{background:#d6d9c4;border:3px solid var(--green);box-shadow:5px 5px 0 var(--ink);padding:16px;margin-top:20px;font-size:16px}
+.action{display:block;margin-top:6px;color:var(--green)}
+figure{margin:14px 0 0}figure img{display:block;max-width:100%;max-height:280px;border:3px solid var(--green)}figcaption{font-size:12px;color:var(--mute)}
+.showing{font-weight:700;color:var(--ink);margin:18px 0 -8px}
+#watch{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;margin-top:22px}
+#watch[hidden]{display:none}
+#player{width:100%;aspect-ratio:16/9;border:3px solid var(--green);box-shadow:5px 5px 0 var(--ink);background:#000;align-self:start}
+#comments{position:relative;height:0;min-height:100%;overflow:auto;background:var(--panel);border:3px solid var(--green);box-shadow:5px 5px 0 var(--ink)}
+.comment{display:block;width:100%;text-align:left;font:13px var(--mono);text-transform:none;background:none;border:0;border-bottom:1px solid var(--dot);box-shadow:none;padding:8px 10px;opacity:.45}
+.comment:hover:not(:disabled),.comment:active:not(:disabled){box-shadow:none;transform:none;background:#d6d9c4}
+.comment.past{opacity:1}.comment.now{background:var(--lime)}
+.comment.warning{border-left:6px solid var(--mustard)}.comment.critical{border-left:6px solid var(--red)}
+@media(max-width:760px){#watch{grid-template-columns:1fr}#comments{height:260px;min-height:0}}
+footer{margin-top:36px;display:flex;gap:18px}
+footer button{background:none;border:0;box-shadow:none;padding:0;font:13px var(--mono);text-transform:none;text-decoration:underline;color:var(--mute)}
+footer button:hover:not(:disabled),footer button:active:not(:disabled){box-shadow:none;transform:none}
+</style>
+<link rel="stylesheet" href="/static/flow.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>Drone Security Analyst</h1>
+</header>
+<p class="note">Prototype. Footage is processed beforehand; the clock time and altitude are simulated.</p>
+<button type="button" id="how" aria-expanded="false" aria-controls="flow">How it works</button>
+<div id="flow" hidden tabindex="-1">
+  <div id="flow-views" class="flow-views" aria-label="Diagram views"></div>
+  <div class="flow-layout">
+    <div class="flow-box">
+      <div class="flow-head">
+        <div><h2 id="flow-title"></h2><p id="flow-intro"></p></div>
+        <div class="flow-tools">
+          <button type="button" id="flow-labels" aria-pressed="false">All labels</button>
+          <button type="button" id="flow-out" aria-label="Zoom out">−</button>
+          <button type="button" id="flow-in" aria-label="Zoom in">+</button>
+          <button type="button" id="flow-fit">Fit</button>
+          <button type="button" id="flow-full">Full screen</button>
+        </div>
+      </div>
+      <svg id="flow-canvas" viewBox="0 0 1000 600" role="group" aria-label="Data flow diagram"></svg>
+      <div class="flow-player">
+        <button type="button" id="flow-prev">◀ Back</button>
+        <button type="button" id="flow-play" class="primary">▶ Play story</button>
+        <button type="button" id="flow-next">Next ▶</button>
+        <button type="button" id="flow-reset">Show all</button>
+        <ol id="flow-dots"></ol>
+      </div>
+    </div>
+    <div class="flow-side">
+      <div id="flow-panel" aria-live="polite"></div>
+      <div>
+        <h4>How to read it</h4>
+        <p><i class="key ext"></i>Outside person or video</p>
+        <p><i class="key proc"></i>Process (fixed code)</p>
+        <p><i class="key ai"></i>Process (AI model)</p>
+        <p><i class="key store"></i>Data store</p>
+        <p><i class="key line"></i>Data flow</p>
+        <small>Click a box or arrow. ← → step, Space play, Esc show all. Ctrl + scroll to zoom, drag to move.</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>Videos</h2>
+<div id="videos" class="gallery"></div>
+<p id="showing" class="showing" aria-live="polite"></p>
+<p id="telemetry" class="note"></p>
+<div id="brief" aria-live="polite"></div>
+<div class="row" id="again-row"><button type="button" id="again">Run analysis again</button>
+  <span class="note" id="again-note">The AI rewrites the summary and investigates the alerts again. Detection is not repeated.</span></div>
+<div id="watch" hidden>
+  <div class="screen">
+    <video id="player" controls muted playsinline preload="auto"></video>
+    <div id="popup" role="alert" hidden></div>
+  </div>
+  <div id="comments" aria-label="Comments by video time"></div>
+</div>
+<h2 id="alert-title">Alerts</h2>
+<div class="alert info">
+  <form id="rule" class="row">
+    <input name="text" class="grow" maxlength="200" required autocomplete="off" aria-label="New alert rule"
+      placeholder="Type a rule, e.g. alert me when a person stays in the left lawn for 5 seconds">
+    <button id="add-rule">Add rule</button>
+  </form>
+  <p id="areas" class="note"></p>
+  <p id="rule-error" role="alert"></p>
+  <div id="proposal" aria-live="polite"></div>
+  <div id="rules" aria-live="polite"></div>
+</div>
+<div id="alerts"></div>
+
+<nav id="tabs">
+  <button class="on" data-tab="log">Activity log</button>
+  <button data-tab="ask">Ask</button><button data-tab="try">Text frames</button>
+</nav>
+
+<section id="log" class="on">
+  <div class="row"><label>Object <select id="kind"></select></label><label>From <input id="from" type="time"></label><label>To <input id="to" type="time"></label></div>
+  <div class="scroll" id="log-table"></div>
+</section>
+
+<section id="ask">
+  <div class="row">
+    <input id="question" class="grow" maxlength="300" placeholder="What objects were in the video?">
+    <button id="send">Ask</button>
+  </div>
+  <div id="answer" aria-live="polite"></div>
+  <p id="steps" class="note"></p>
+  <div id="evidence" class="row"></div>
+</section>
+
+<section id="try">
+  <h2>Simulated frames as text</h2>
+  <p class="note">One frame per line: HH:MM, location, description. The same alert rules run on it.</p>
+  <textarea id="text">00:01, main gate, person standing at gate
+00:02, main gate, person still waiting at gate</textarea>
+  <div class="row"><button id="run">Run rules</button></div>
+  <div id="result" aria-live="polite"></div>
+</section>
+
+<section id="upload">
+  <h2>Upload video</h2>
+  <div class="alert"><span class="tag">Important</span>Upload <b>drone video only</b>, filmed while the drone hovers at a <b>fixed viewpoint</b>.
+    Moving, panning or patrol footage will give wrong zones and alerts. MP4, MOV, AVI or MKV, up to 2 minutes and 500 MB.</div>
+  <form id="form">
+    <div class="row"><input type="file" name="video" accept=".mp4,.mov,.avi,.mkv" required aria-label="Video file"></div>
+    <div class="row">
+      <label>Start time <input type="time" name="start" value="14:00"></label>
+      <label>Altitude (m) <input type="number" name="altitude" value="20" min="0" max="500"></label>
+    </div>
+    <div class="row"><label><input type="checkbox" name="fixed" value="yes" required> This is drone video from a fixed viewpoint</label></div>
+    <div class="row"><label><input type="checkbox" name="topdown" value="yes"> The camera looks straight down (finds vehicles only, not people)</label></div>
+    <p class="note">The AI names the place and its areas (such as gates and entrances) from the video. This sends one frame to Google Gemini.</p>
+    <div class="row"><button id="process">Upload and process</button></div>
+  </form>
+  <p class="note">Processing runs on this computer and takes several minutes.</p>
+  <div id="status" aria-live="polite"></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let views = [], view = null, data = null;
+
+function highlight() {
+  document.querySelectorAll('[data-view]').forEach(b => {
+    const on = views[b.dataset.view] === view;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  });
+}
+function openUpload() { open('upload'); $('upload').scrollIntoView({behavior: 'smooth'}); }
+function drawPicker() {
+  const videos = [];
+  views.forEach((v, i) => {
+    const button = el('button', null, 'tile');
+    button.dataset.view = i;
+    button.onclick = () => load(i);
+    let picture = el('div', '?', 'blank');
+    if (v.thumb) {
+      picture = el('img');
+      picture.alt = '';
+      picture.src = '/api/image?' + new URLSearchParams({video: v.video, n: 0});
+    }
+    button.append(picture, el('span', v.label));
+    videos.push(button);
+  });
+  const add = el('button', null, 'tile upload');
+  add.append(el('div', '+', 'blank'), el('span', 'Upload your video'));
+  add.onclick = openUpload;
+  $('videos').replaceChildren(...videos, add);
+}
+
+// all text goes in through textContent, so data is never read as HTML
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined && text !== null) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function table(target, headings, records) {
+  const t = el('table'), head = t.insertRow();
+  Object.values(headings).forEach(h => head.append(el('th', h)));
+  records.forEach(r => {
+    const tr = t.insertRow();
+    tr.className = r.severity || '';
+    Object.keys(headings).forEach(k => tr.append(el('td', r[k])));
+  });
+  target.replaceChildren(records.length ? t : el('p', 'Nothing to show.', 'note'));
+}
+function card(event, action) {
+  const box = el('div', null, 'alert ' + event.severity);
+  box.append(el('span', event.severity, 'tag'), el('span', event.message));
+  if (action) box.append(el('span', 'What to do: ' + action, 'action'));
+  return box;
+}
+async function api(path, params, body) {
+  const url = path + '?' + new URLSearchParams(params || {});
+  const response = await fetch(url, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : undefined);
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(json.error || 'Request failed (' + response.status + ')');
+  return json;
+}
+const where = () => ({video: view.video, source: view.source});
+
+async function load(index) {
+  const current = view = views[index];
+  highlight();
+  $('showing').textContent = 'Showing: ' + view.label;
+  $('telemetry').textContent = '';
+  $('popup').hidden = true;
+  const loaded = await api('/api/events', where());
+  if (current !== view) return;
+  data = loaded;
+  const first = data.frames[0], last = data.frames[data.frames.length - 1];
+  if (first) $('telemetry').textContent = 'Drone telemetry (simulated): ' + plain(first.location || 'unknown') +
+    ', altitude ' + first.altitude_m + ' m, ' + first.clock + ' to ' + last.clock;
+  const kinds = [...new Set(data.events.map(e => e.object).filter(Boolean))].sort();
+  $('kind').replaceChildren(new Option('everything', ''), ...kinds.map(k => new Option(k, k)));
+  const alerts = data.events.filter(e => e.severity !== 'info');
+  const findings = new Map();       // what the agent has found, by alert
+  let advice = [];
+  const showAlerts = actions => {
+    advice = actions || advice;
+    $('alerts').replaceChildren(...(alerts.length
+      ? alerts.map((a, i) => {
+          const box = card(a, advice[i]);
+          if (findings.has(a)) box.append(report(findings.get(a)));
+          return box;
+        }) : [el('p', 'No alerts.', 'note')]));
+  };
+  $('alert-title').textContent = 'Alerts (' + alerts.length + ')';
+  showAlerts([]);
+  $('from').value = $('to').value = $('answer').textContent = '';
+  $('evidence').replaceChildren();
+  $('steps').textContent = '';
+  showLog();
+  showPlayer();
+  showRules(await api('/api/rules', where()));
+  investigate(current, alerts, findings, showAlerts);
+  $('brief').textContent = 'Writing summary... this can take a minute the first time.';
+  try {
+    const brief = await api('/api/brief', where());
+    if (current !== view) return;
+    $('brief').textContent = brief.summary || 'No summary: the server has no AI key.';
+    // actions are matched by order, so show them only when the counts agree
+    if (brief.actions.length === alerts.length) showAlerts(brief.actions);
+  } catch (error) { if (current === view) $('brief').textContent = error.message; }
+}
+const seconds = clock => clock.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+function showPlayer() {
+  const player = $('player');
+  $('watch').hidden = !view.playable;
+  player.pause();
+  if (!view.playable) return player.removeAttribute('src');
+  player.src = '/api/video?' + new URLSearchParams({video: view.video});
+  // event clocks are turned into seconds from the first frame (the clock may pass midnight)
+  const start = seconds((data.frames[0] || data.events[0] || {clock: '00:00'}).clock);
+  $('comments').replaceChildren(...data.events.map(e => {
+    const row = el('button', null, 'comment ' + e.severity);
+    row.dataset.at = (seconds(e.clock) - start + 86400) % 86400;
+    row.textContent = row.dataset.at + 's  ' + e.message.replace(/, \d\d:\d\d:\d\d\.$/, '.');
+    row.onclick = () => { player.currentTime = Number(row.dataset.at); };
+    return row;
+  }));
+  follow();
+  $('comments').scrollTop = 0;
+}
+// during playback, an alert stays on the video for a few seconds from the moment it is raised
+function popUp(now) {
+  const start = seconds((data.frames[0] || {clock: '00:00'}).clock);
+  const live = data.events.filter(e => {
+    const since = now - (seconds(e.clock) - start + 86400) % 86400;
+    return e.severity !== 'info' && since >= 0 && since < 4;
+  });
+  $('popup').hidden = !live.length;
+  $('popup').className = live.some(e => e.severity === 'critical') ? 'critical' : '';
+  $('popup').textContent = live.map(e => 'ALERT: ' + e.message).join('  ');
+}
+function follow() {
+  const now = Math.floor($('player').currentTime), box = $('comments');
+  popUp(now);
+  let latest = null;
+  [...box.children].forEach(row => {
+    const at = Number(row.dataset.at);
+    row.classList.toggle('past', at <= now);
+    row.classList.remove('now');
+    if (at <= now) latest = at;
+  });
+  const current = [...box.children].filter(row => Number(row.dataset.at) === latest);
+  current.forEach(row => row.classList.add('now'));
+  // scroll only the comment list, never the whole page
+  if (current.length) box.scrollTop = current[0].offsetTop - box.clientHeight / 3;
+}
+const MAX_INVESTIGATED = 3;       // the free AI limit is small
+function report(found) {
+  const box = el('div', null, 'finding');
+  box.append(el('span', 'AI agent investigation', 'tag'));
+  if (!found.note) { box.append(el('span', found.status)); return box; }
+  box.append(el('div', found.note, 'said'));
+  const more = el('details');
+  more.append(el('summary', 'Steps the agent took (' + found.steps.length + ')'), el('p', found.steps.join('  >  ') || 'none', 'note'));
+  found.images.forEach(i => {
+    const figure = el('figure'), image = el('img');
+    image.src = i.url;
+    image.alt = i.note;
+    figure.append(image, el('figcaption', 'The AI looked at: ' + i.note));
+    more.append(figure);
+  });
+  box.append(more, el('p', 'AI observation, may be wrong. The alert itself comes from a fixed rule.', 'note'));
+  return box;
+}
+// the most serious alerts first, one at a time
+async function investigate(current, alerts, findings, redraw) {
+  const chosen = [...alerts].sort((a, b) => (b.severity === 'critical') - (a.severity === 'critical')).slice(0, MAX_INVESTIGATED);
+  for (const alert of chosen) {
+    if (current !== view || !data.events.includes(alert)) return;   // page was reloaded
+    findings.set(alert, {status: 'Investigating... this can take a minute.'});
+    redraw();
+    try {
+      findings.set(alert, await api('/api/investigate', {video: current.video}, {alert: alert.message}));
+    } catch (error) { findings.set(alert, {status: error.message}); }
+    if (current !== view || !data.events.includes(alert)) return;
+    redraw();
+  }
+}
+const plain = name => name.replaceAll('_', ' ');
+function showRules(state) {
+  $('areas').textContent = state.areas.length
+    ? 'Areas in this video: ' + state.areas.map(plain).join(', ') + '.'
+    : 'This video has no named areas yet.';
+  $('rule-error').textContent = '';
+  $('rules').replaceChildren(...(state.rules.length ? state.rules.map(r => {
+    const row = el('div', null, 'rule'), remove = el('button', 'Remove');
+    remove.type = 'button';
+    remove.onclick = () => changeRules({remove: r.id});
+    row.append(el('span', r.severity, 'tag'), el('span', (r.object === 'any' ? 'anything' : r.object) + (r.moving ? ' moving in ' : ' in ') +
+      (r.area ? plain(r.area) : 'any area') + (r.seconds ? ' for ' + r.seconds + 's' : ', as soon as seen')), remove);
+    return row;
+  }) : [el('p', 'No rules of your own yet.', 'note')]));
+}
+async function changeRules(body) {
+  const index = views.indexOf(view);
+  $('add-rule').disabled = true;
+  $('rule-error').textContent = '';
+  if (body.text) $('rule-error').textContent = '';
+  $('proposal').replaceChildren(el('p', body.confirm ? 'Adding the area and rewriting the log. This can take a few minutes...'
+    : 'Reading your rule...', 'note'));
+  try {
+    const reply = await api('/api/rules', where(), body);
+    $('proposal').replaceChildren();
+    if (reply.confirm) propose(reply);
+    else {
+      if (body.text || body.confirm) $('rule').reset();
+      load(index);              // alerts, log, comments and summary all change
+    }
+  } catch (error) { $('proposal').replaceChildren(); $('rule-error').textContent = error.message; }
+  $('add-rule').disabled = false;
+}
+// the agent's outline of a place it did not know: used only if the owner says so
+function propose(reply) {
+  const found = reply.confirm, image = el('img'), yes = el('button', 'Use this area'), no = el('button', 'Cancel');
+  image.src = found.image;
+  image.alt = 'Proposed outline of ' + found.name;
+  yes.type = no.type = 'button';
+  yes.onclick = () => changeRules({confirm: {name: found.name, polygon: found.polygon}, rule: reply.rule});
+  no.onclick = () => $('proposal').replaceChildren();
+  const row = el('div', null, 'row');
+  row.append(yes, no);
+  $('proposal').replaceChildren(el('p', 'I did not have an area called "' + found.name +
+    '", so I looked at the video. Is the pink outline right? It can be wrong.'), image, row);
+}
+function showLog() {
+  const from = $('from').value, to = $('to').value, kind = $('kind').value;
+  table($('log-table'), {clock: 'Time', message: 'What happened'}, data.events.filter(e =>
+    (!kind || e.object === kind) && (!from || e.clock.slice(0, 5) >= from) && (!to || e.clock.slice(0, 5) <= to)));
+}
+async function loadViews(video) {
+  views = await api('/api/views');
+  drawPicker();
+  const chosen = views.findIndex(v => v.source === 'video' && (!video || v.video === video));
+  if (views.length) await load(Math.max(chosen, 0)); else $('brief').textContent = 'No processed data yet.';
+}
+function open(tab) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === tab));
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => open(b.dataset.tab));
+$('from').onchange = $('to').onchange = $('kind').onchange = showLog;
+$('player').ontimeupdate = follow;
+$('again').onclick = async () => {
+  if (!view) return;
+  $('again').disabled = true;
+  try {
+    await api('/api/reanalyse', where(), {});
+    await load(views.indexOf(view));
+  } catch (error) { $('brief').textContent = error.message; }
+  $('again').disabled = false;
+};
+$('how').onclick = () => {
+  $('flow').hidden = !$('flow').hidden;
+  $('how').setAttribute('aria-expanded', !$('flow').hidden);
+};
+$('send').onclick = async () => {
+  const question = $('question').value.trim();
+  if (!question) return;
+  $('send').disabled = true;
+  $('answer').textContent = 'Asking the AI...';
+  $('evidence').replaceChildren();
+  $('steps').textContent = '';
+  try {
+    const reply = await api('/api/ask', {video: view.video}, {source: view.source, question});
+    $('answer').textContent = reply.answer;
+    $('steps').textContent = reply.steps.length ? 'Tools used: ' + reply.steps.join('  >  ') : 'Answered from the overview.';
+    $('evidence').replaceChildren(...reply.images.map(i => {
+      const figure = el('figure'), image = el('img');
+      image.src = i.url;
+      image.alt = i.note;
+      figure.append(image, el('figcaption', 'The AI looked at: ' + i.note));
+      return figure;
+    }));
+  }
+  catch (error) { $('answer').textContent = error.message; }
+  $('send').disabled = false;
+};
+$('question').onkeydown = e => { if (e.key === 'Enter') $('send').click(); };
+$('run').onclick = async () => {
+  const found = await api('/api/try', {}, {text: $('text').value});
+  const nodes = [...found.skipped.map(l => el('p', 'Skipped (wrong format): ' + l, 'note')), ...found.events.map(e => card(e))];
+  $('result').replaceChildren(...(nodes.length ? nodes : [el('p', 'No events.', 'note')]));
+};
+
+let watching = false;
+async function watchJob() {
+  const job = await api('/api/job');
+  $('process').disabled = !job.can_process || job.state === 'running';
+  if (!job.can_process) { $('status').textContent = 'Uploads work only when the dashboard runs locally with the video libraries.'; return; }
+  if (job.state === 'running') {
+    watching = true;
+    $('status').textContent = 'Processing... ' + job.message;
+    setTimeout(watchJob, 2000);
+    return;
+  }
+  if (job.state === 'failed') $('status').textContent = job.message;
+  if (job.state === 'done' && watching) {
+    await loadViews(job.video);
+    $('status').textContent = 'Finished. Now showing ' + job.video + '.';
+  }
+  watching = false;
+}
+$('rule').onsubmit = e => {
+  e.preventDefault();
+  changeRules(Object.fromEntries(new FormData($('rule'))));
+};
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  $('process').disabled = true;
+  $('status').textContent = 'Uploading...';
+  try {
+    const response = await fetch('/api/upload', {method: 'POST', headers: {'X-Upload': '1'}, body: new FormData($('form'))});
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(json.error || 'Upload failed (' + response.status + ')');
+    watching = true;
+    await watchJob();
+  } catch (error) { $('status').textContent = error.message; $('process').disabled = false; }
+};
+watchJob();
+
+loadViews().catch(error => $('brief').textContent = error.message);
+</script>
+<script src="/static/flow-data.js"></script>
+<script src="/static/flow.js"></script>
+</body>
+</html>

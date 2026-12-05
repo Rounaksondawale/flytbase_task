@@ -1,0 +1,30 @@
+# secrets
+.env
+*.key
+
+# confidential or shared separately
+*.pdf
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.ipynb
+
+# model weights (downloaded automatically)
+*.pt
+
+# footage, uploads and everything processing produces
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+data/uploads/
+output/
+
+# editors and OS
+.vscode/
+.claude/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,52 @@
+/* interactive data flow diagram; colours and fonts come from index.html */
+#flow{margin-bottom:36px;background:var(--bg)}
+#flow[hidden]{display:none}
+#flow:fullscreen{padding:18px;overflow:auto}
+.flow-views{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.flow-views button,.flow-tools button,.flow-player button{background:var(--panel)}
+.flow-views button.on,.flow-tools button[aria-pressed=true]{background:var(--lime)}
+.flow-player button.primary{background:var(--mustard)}
+.flow-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+.flow-box{border:3px solid var(--green);box-shadow:5px 5px 0 var(--ink);background:var(--panel);padding:12px}
+.flow-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:start}
+.flow-head h2{margin:0 0 4px}.flow-head p{margin:0;font-size:12px;color:var(--mute);max-width:46ch}
+.flow-tools{display:flex;gap:8px}.flow-tools button{padding:5px 9px;font-size:11px}
+#flow-canvas{display:block;width:100%;aspect-ratio:1000/600;margin:10px 0;background:var(--bg) radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/14px 14px;border:2px solid var(--ink);cursor:grab;touch-action:none}
+#flow-canvas.dragging{cursor:grabbing}
+.flow-player{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#flow-dots{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+#flow-dots button{width:14px;height:14px;padding:0;box-shadow:none;border:2px solid var(--ink);background:var(--panel)}
+#flow-dots button.on{background:var(--orange)}
+.flow-side>div{background:var(--panel);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:12px 14px;margin-bottom:14px;font-size:13px}
+.flow-side h3,.flow-side h4{margin:0 0 8px;font:700 13px var(--pixel);text-transform:uppercase;color:var(--ink)}
+.flow-side pre{white-space:pre-wrap;font:12px var(--mono);background:#d6d9c4;border:2px dashed var(--ink);padding:8px;margin:8px 0 0;color:var(--ink)}
+.flow-side p{margin:0 0 6px}.flow-side small{color:var(--mute)}
+.key{display:inline-block;width:22px;height:13px;margin-right:8px;vertical-align:-2px;border:2px solid var(--ink)}
+.key.ext{background:var(--mustard)}.key.proc{background:var(--panel);border-radius:6px}
+.key.ai{background:var(--panel);border:3px solid var(--orange);border-radius:6px}
+.key.store{background:#d6d9c4;border-color:var(--green);border-width:3px 0}
+.key.line{height:0;border-width:2px 0 0}
+
+#flow-canvas .node,#flow-canvas .edge{cursor:pointer;transition:opacity .25s}
+#flow-canvas .node rect.shape{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+#flow-canvas .node rect.shadow{fill:var(--ink)}
+#flow-canvas .node.ext rect.shape{fill:var(--mustard)}
+#flow-canvas .node.proc rect{rx:14}
+#flow-canvas .node.ai rect.shape{stroke:var(--orange);stroke-width:4}
+#flow-canvas .node.store rect.shape{fill:#d6d9c4;stroke:var(--green);stroke-width:4}
+#flow-canvas .node text{fill:var(--ink);text-anchor:middle;pointer-events:none}
+#flow-canvas .node .name{font:700 13px var(--pixel);text-transform:uppercase}
+#flow-canvas .node .sub{font:11px var(--mono)}
+#flow-canvas .edge path.line{fill:none;stroke:var(--ink);stroke-width:2}
+#flow-canvas .edge path.hit{fill:none;stroke:transparent;stroke-width:18}
+#flow-canvas .edge .tag rect{fill:var(--panel);stroke:var(--ink);stroke-width:1}
+#flow-canvas .edge .tag text{fill:var(--ink);font:11px var(--mono);text-anchor:middle}
+#flow-canvas .edge .tag{opacity:0;pointer-events:none}
+#flow-canvas.labels .edge .tag,#flow-canvas .edge:hover .tag,#flow-canvas .edge.on .tag{opacity:1}
+#flow-canvas .edge:hover path.line,#flow-canvas .edge.on path.line{stroke:var(--orange);stroke-width:4;stroke-dasharray:9 6;animation:dash .8s linear infinite}
+#flow-canvas .node:hover rect.shape,#flow-canvas .node.on rect.shape{fill:var(--lime)}
+#flow-canvas .node:focus-visible rect.shape,#flow-canvas .edge:focus-visible path.line{stroke:var(--green);stroke-width:5}
+#flow-canvas .dim{opacity:.18}
+@keyframes dash{to{stroke-dashoffset:-15}}
+@media(prefers-reduced-motion:reduce){#flow-canvas .edge path.line{animation:none!important}}
+@media(max-width:860px){.flow-layout{grid-template-columns:1fr}}
