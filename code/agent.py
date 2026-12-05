@@ -14,6 +14,7 @@ import sqlite3
 from langchain_core.output_parsers import JsonOutputParser, StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
+import env          # noqa: F401  reads .env
 from events import DB
 
 # tried in order; the later ones are backups

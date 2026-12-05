@@ -3,17 +3,20 @@
 python code/server.py      then open http://127.0.0.1:8000
 """
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from importlib.util import find_spec
 from pathlib import Path
 
-from flask import Flask, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, abort, jsonify, redirect, request, send_file, send_from_directory
 from werkzeug.utils import secure_filename
 
+import env                 # noqa: F401  reads .env before anything needs a key
 import agent
 import assistant
 import events as ev
@@ -21,6 +24,12 @@ import events as ev
 app = Flask(__name__, static_folder="static")
 app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024     # largest upload
 OUTPUT = ev.DB.parent
+if os.environ.get("VERCEL"):
+    # the project is read-only there, so work on a copy of the demo results in temporary space.
+    # Changes such as new rules last only as long as that server instance.
+    OUTPUT = Path(tempfile.gettempdir()) / "demo"
+    if not OUTPUT.exists():
+        shutil.copytree(ev.ROOT / "demo", OUTPUT)
 UPLOADS = ev.ROOT / "data" / "uploads"
 VIDEO_TYPES = {".mp4", ".mov", ".avi", ".mkv"}
 MAX_SECONDS = 120
@@ -78,7 +87,7 @@ def views():
     return jsonify([dict(video=name, source="video",
                          label="Campus walkway" if name == "original" else name.replace("_", " "),
                          thumb=(path / "frames" / "frame_00000.jpg").exists(),
-                         playable=(path / "play.webm").exists())
+                         playable=(path / "play.webm").exists() or (path / "video_url.txt").exists())
                     for name, path in videos().items()])
 
 
@@ -228,8 +237,12 @@ def brief():
 
 @app.get("/api/video")
 def video():
-    path = folder() / "play.webm"
+    where = folder()
+    path = where / "play.webm"
     if not path.exists():
+        link = where / "video_url.txt"       # online demo: the video is a static file
+        if link.exists():
+            return redirect(link.read_text(encoding="utf-8").strip())
         abort(404)
     return send_file(path, mimetype="video/webm", conditional=True)     # allows seeking
 

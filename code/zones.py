@@ -17,6 +17,8 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
+import env                      # noqa: F401  reads .env
+
 ROOT = Path(__file__).resolve().parent.parent
 VIDEO = ROOT / "data" / "clip_01.mp4"
 OUT = ROOT / "output"

@@ -28,3 +28,6 @@ output/
 .claude/
 Thumbs.db
 .DS_Store
+
+# the online demo's results and videos are committed on purpose (see code/export_demo.py)
+!public/videos/*.webm

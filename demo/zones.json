@@ -1,0 +1,238 @@
+{
+  "description": "This camera captures an open campus courtyard with wide concrete walkways connecting several academic and service facilities. In the background stands the Student Services building, alongside lush green lawns, garden beds, and access staircases.",
+  "zones": [
+    {
+      "name": "central_plaza",
+      "type": "walkway",
+      "polygon": [
+        [
+          179,
+          717
+        ],
+        [
+          77,
+          477
+        ],
+        [
+          287,
+          417
+        ],
+        [
+          288,
+          361
+        ],
+        [
+          348,
+          330
+        ],
+        [
+          518,
+          327
+        ],
+        [
+          772,
+          402
+        ],
+        [
+          1006,
+          478
+        ],
+        [
+          1041,
+          461
+        ],
+        [
+          1161,
+          535
+        ],
+        [
+          1174,
+          582
+        ],
+        [
+          1275,
+          717
+        ]
+      ],
+      "sensitivity": "low"
+    },
+    {
+      "name": "left_walkway_extension",
+      "type": "path",
+      "polygon": [
+        [
+          236,
+          244
+        ],
+        [
+          344,
+          260
+        ],
+        [
+          343,
+          332
+        ],
+        [
+          223,
+          330
+        ]
+      ],
+      "sensitivity": "low"
+    },
+    {
+      "name": "foreground_flowerbed",
+      "type": "green_area",
+      "polygon": [
+        [
+          27,
+          364
+        ],
+        [
+          155,
+          379
+        ],
+        [
+          273,
+          415
+        ],
+        [
+          73,
+          485
+        ],
+        [
+          79,
+          597
+        ],
+        [
+          90,
+          717
+        ],
+        [
+          0,
+          717
+        ],
+        [
+          0,
+          366
+        ]
+      ],
+      "sensitivity": "medium"
+    },
+    {
+      "name": "left_lawn",
+      "type": "green_area",
+      "polygon": [
+        [
+          18,
+          253
+        ],
+        [
+          20,
+          320
+        ],
+        [
+          101,
+          347
+        ],
+        [
+          178,
+          359
+        ],
+        [
+          223,
+          334
+        ],
+        [
+          334,
+          330
+        ],
+        [
+          236,
+          251
+        ]
+      ],
+      "sensitivity": "medium"
+    },
+    {
+      "name": "chicano_entrance",
+      "type": "entrance",
+      "polygon": [
+        [
+          655,
+          366
+        ],
+        [
+          778,
+          392
+        ],
+        [
+          750,
+          430
+        ],
+        [
+          630,
+          398
+        ]
+      ],
+      "sensitivity": "high"
+    },
+    {
+      "name": "right_stairs",
+      "type": "stairs",
+      "polygon": [
+        [
+          1230,
+          348
+        ],
+        [
+          1277,
+          368
+        ],
+        [
+          1277,
+          477
+        ],
+        [
+          1164,
+          481
+        ],
+        [
+          1041,
+          460
+        ],
+        [
+          1046,
+          428
+        ]
+      ],
+      "sensitivity": "medium"
+    },
+    {
+      "name": "right_planter",
+      "type": "green_area",
+      "polygon": [
+        [
+          1169,
+          459
+        ],
+        [
+          1277,
+          535
+        ],
+        [
+          1275,
+          631
+        ],
+        [
+          1171,
+          583
+        ],
+        [
+          1161,
+          535
+        ]
+      ],
+      "sensitivity": "medium"
+    }
+  ]
+}
