@@ -1,3 +1,11 @@
+<div align="center">
+  <img src="./assets/banner.svg" alt="Drone Security Analyst" width="100%">
+
+  **[▶ Live demo](https://flytbasetask-ten.vercel.app)** · YOLO11 tracking · zone alerts · LLM agent
+</div>
+
+---
+
 # Drone Security Analyst
 
 **Turns drone footage into a searchable event log, location-aware alerts and plain-English answers.**
